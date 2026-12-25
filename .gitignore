@@ -1,0 +1,10 @@
+# 生成数据与运行产物：可由 make data / uba run 确定性复现
+data/raw/*.csv
+outputs/clean_events.csv
+outputs/quarantine.csv
+outputs/charts/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.egg-info/
