@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-25T03:28:37+00:00",
+  "generated_at": "2026-12-25T03:47:14+00:00",
   "cases": 13,
   "candidates": [
     {
       "id": "qwen2.5:7b",
       "vendor": "阿里通义（本地 Ollama）",
       "mode": "单轮直出",
-      "latency_sec": 17.05,
+      "latency_sec": 17.7,
       "tokens": {
         "prompt": 437,
         "completion": 476
@@ -88,10 +88,10 @@
       "id": "deepseek-chat",
       "vendor": "DeepSeek",
       "mode": "单轮直出",
-      "latency_sec": 1.67,
+      "latency_sec": 3.55,
       "tokens": {
         "prompt": 399,
-        "completion": 505
+        "completion": 502
       },
       "extract_ok": true,
       "runnable": true,

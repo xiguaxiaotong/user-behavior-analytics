@@ -27,7 +27,7 @@ def _print_run_report(input_csv: Path, res) -> None:
     print("[2/4] 清洗与隔离    R1 时间解析 → R2 窗口 → R3 事件类型 → R4 用户归属 → R5 机器人 → R6/R7 去重")
     print(f"      {s['rows_in']:,} → {s['rows_clean']:,} 条有效 ({s['valid_ratio'] * 100:.2f}%)  |  {s['rows_quarantined']:,} 条隔离  |  {t['clean']:.2f}s")
     for code in REASON_ORDER:
-        print(f"      {code:<22}{s['by_reason'][code]:>8,}   {REASON_DESC[code][:28]}")
+        print(f"      {code:<22}{s['by_reason'][code]:>8,}   {REASON_DESC[code]}")
     dau = pd.read_csv(res.outputs["dau"])
     ret = pd.read_csv(res.outputs["retention"])
     fun = pd.read_csv(res.outputs["funnel"])

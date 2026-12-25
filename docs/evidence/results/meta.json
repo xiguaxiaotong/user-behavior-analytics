@@ -9,13 +9,13 @@
   "pandas": "3.0.5",
   "duckdb": "2.0.1",
   "timings_sec": {
-    "load": 0.3647,
-    "clean": 4.7492,
-    "sessionize": 0.2803,
-    "metrics": 2.1763,
-    "sql": 0.592,
-    "total": 10.8141,
-    "dashboard": 0.5692
+    "load": 0.3711,
+    "clean": 4.7791,
+    "sessionize": 0.2847,
+    "metrics": 2.2166,
+    "sql": 0.5817,
+    "total": 11.0639,
+    "dashboard": 0.6302
   },
   "parity": {
     "checked": true,

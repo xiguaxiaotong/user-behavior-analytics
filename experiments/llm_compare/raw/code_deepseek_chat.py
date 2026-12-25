@@ -1,6 +1,5 @@
 from datetime import datetime, timedelta, timezone
 
-
 def dau_by_day(rows: list[dict]) -> dict[str, int]:
     if not rows:
         return {}
@@ -12,7 +11,7 @@ def dau_by_day(rows: list[dict]) -> dict[str, int]:
 
     seen_event_ids = set()
     seen_tuples = set()
-    day_users: dict[str, set[str]] = {}
+    users_by_day: dict[str, set[str]] = {}
 
     for row in rows:
         event_time_raw = row.get("event_time")
@@ -51,18 +50,13 @@ def dau_by_day(rows: list[dict]) -> dict[str, int]:
                 continue
             seen_event_ids.add(event_id)
         else:
-            key = (
-                user_id,
-                device_id,
-                event_type,
-                row.get("page"),
-                event_time_raw,
-            )
+            page = row.get("page")
+            key = (user_id, device_id, event_type, page, event_time_raw)
             if key in seen_tuples:
                 continue
             seen_tuples.add(key)
 
-        day_key = day.strftime("%Y-%m-%d")
-        day_users.setdefault(day_key, set()).add(user_id)
+        day_str = day.isoformat()
+        users_by_day.setdefault(day_str, set()).add(user_id)
 
-    return {k: len(v) for k, v in day_users.items()}
+    return {day: len(users) for day, users in users_by_day.items()}
