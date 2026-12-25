@@ -16,12 +16,14 @@ WITH raw AS (
     SELECT row_number() OVER () AS rn, * FROM read_csv('{path}', header = true, all_varchar = true)
 ),
 parsed AS (
+    -- 注意：read_csv 默认把空字段读成 NULL，必须先 coalesce 成空串，
+    -- 否则 event_id 为空的行会在 event_id = '' 判断处被 NULL 吞掉（BUG-004）
     SELECT rn,
-           trim(event_id)                          AS event_id,
-           trim(user_id)                           AS user_id,
-           trim(device_id)                         AS device_id,
-           lower(trim(event_type))                 AS event_type,
-           trim(page)                              AS page,
+           coalesce(trim(event_id), '')              AS event_id,
+           coalesce(trim(user_id), '')               AS user_id,
+           coalesce(trim(device_id), '')             AS device_id,
+           coalesce(lower(trim(event_type)), '')     AS event_type,
+           coalesce(trim(page), '')                  AS page,
            try_cast(trim(event_time) AS TIMESTAMPTZ) AS ts
     FROM raw
 ),
@@ -43,7 +45,10 @@ ranked AS (
 kept AS (
     SELECT * FROM ranked WHERE (event_id <> '' AND r_id = 1) OR (event_id = '' AND r_fb = 1)
 )
-SELECT CAST(ts AS DATE) AS event_date, COUNT(DISTINCT user_id) AS dau, COUNT(*) AS events
+-- 归日：先把 TIMESTAMPTZ 换成 UTC 墙钟时间，再 +8 小时得到北京时间，最后取日期。
+-- 不能直接 CAST(ts AS DATE)：那会按 UTC 日期归日，北京时间 00:00–08:00 的事件会算到前一天。
+SELECT CAST((ts AT TIME ZONE 'UTC') + INTERVAL 8 HOUR AS DATE) AS event_date,
+       COUNT(DISTINCT user_id) AS dau, COUNT(*) AS events
 FROM kept GROUP BY 1 ORDER BY 1
 """
 
