@@ -10,12 +10,12 @@
   "duckdb": "2.0.1",
   "timings_sec": {
     "load": 0.3647,
-    "clean": 4.7457,
-    "sessionize": 0.2889,
-    "metrics": 2.1627,
-    "sql": 0.607,
-    "total": 10.9779,
-    "dashboard": 0.6213
+    "clean": 4.7492,
+    "sessionize": 0.2803,
+    "metrics": 2.1763,
+    "sql": 0.592,
+    "total": 10.8141,
+    "dashboard": 0.5692
   },
   "parity": {
     "checked": true,
