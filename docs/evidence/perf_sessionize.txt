@@ -1,0 +1,4 @@
+输入 244,972 行（C:\Users\31905\WorkBuddy\2026-12-25-11-07-17\user-behavior-analytics\outputs\clean_events.csv）
+向量化 groupby diff+cumsum : 0.30s  会话数 69,033
+逐用户 Python 循环         : 4.71s  会话数 69,033
+结果一致: True  |  加速比 15.7x

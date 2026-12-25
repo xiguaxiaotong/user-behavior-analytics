@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>uba 系统架构图</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #eef2f7; font-family: "Microsoft YaHei", "Segoe UI", sans-serif; color: #0f172a; }
+  .page { width: 1120px; margin: 0 auto; padding: 26px 30px 28px; background: #f8fafc; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+  .head h1 { margin: 0; font-size: 21px; letter-spacing: .5px; }
+  .head span { color: #64748b; font-size: 12.5px; }
+  .band { display: flex; align-items: stretch; gap: 14px; margin-bottom: 6px; }
+  .band-label { width: 92px; flex: none; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+                text-align: center; font-size: 12.5px; font-weight: 700; color: #fff; line-height: 1.35; padding: 6px; }
+  .b1 { background: #0f766e; } .b2 { background: #1d4ed8; } .b3 { background: #7c3aed; } .b4 { background: #b45309; } .b5 { background: #475569; }
+  .flow { flex: 1; display: flex; align-items: center; gap: 8px; }
+  .box { background: #fff; border: 1.5px solid #cbd5e1; border-radius: 9px; padding: 9px 12px; flex: 1; min-width: 0; }
+  .box .t { font-size: 13.5px; font-weight: 700; margin-bottom: 3px; }
+  .box .d { font-size: 11.5px; color: #64748b; line-height: 1.5; }
+  .box.teal { border-color: #14b8a6; } .box.blue { border-color: #3b82f6; } .box.purple { border-color: #8b5cf6; }
+  .box.amber { border-color: #f59e0b; } .box.slate { border-color: #94a3b8; }
+  .box.red { border-color: #ef4444; background: #fff7f7; }
+  .box.soft { background: #f8fafc; }
+  .arrow { flex: none; color: #64748b; font-size: 19px; font-weight: 700; padding: 0 1px; }
+  .gap { height: 16px; position: relative; }
+  .gap::before { content: ""; position: absolute; left: 50%; top: -6px; width: 2px; height: 22px; background: #94a3b8; }
+  .gap::after { content: ""; position: absolute; left: 50%; top: 14px; margin-left: -5px; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 8px solid #94a3b8; }
+  .badge { display: inline-block; font-size: 10.5px; padding: 1px 6px; border-radius: 999px; background: #e2e8f0; color: #334155; margin-left: 5px; vertical-align: 1px; }
+  .note { margin-top: 14px; display: flex; gap: 10px; }
+  .note div { flex: 1; background: #fff; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 8px 12px; font-size: 11.5px; color: #475569; line-height: 1.6; }
+  .note b { color: #0f172a; }
+</style></head>
+<body><div class="page">
+  <div class="head">
+    <h1>uba 系统架构：主链路（pandas） + 旁路（DuckDB SQL 交叉校验）</h1>
+    <span>v1.0.0 · 2026-12-25</span>
+  </div>
+
+  <div class="band">
+    <div class="band-label b1">数据层</div>
+    <div class="flow">
+      <div class="box teal"><div class="t">合成事件流生成器 <span class="badge">generator.py</span></div>
+        <div class="d">24,000 用户 × 14 天 · 周末因子 + 活动尖峰 · 60 个 emu- 模拟器设备 · seed=20261012 可逐字节复现</div></div>
+      <div class="arrow">→</div>
+      <div class="box soft"><div class="t">data/raw/events.csv</div><div class="d">272,360 行 · 19.1 MB · sha256 021a1eef…</div></div>
+      <div class="arrow">＋</div>
+      <div class="box soft"><div class="t">injection_manifest.json</div><div class="d">7 类脏数据注入条数，供清洗逐项对账</div></div>
+    </div>
+  </div>
+  <div class="gap"></div>
+
+  <div class="band">
+    <div class="band-label b2">清洗层</div>
+    <div class="flow">
+      <div class="box blue"><div class="t">cleaner 清洗规则 R1→R7 <span class="badge">cleaner.py</span></div>
+        <div class="d">R1 时间解析 → R2 窗口 → R3 类型归一 → R4 用户归属 → R5 机器人 · 命中即隔离并记首个原因码</div></div>
+      <div class="arrow">→</div>
+      <div class="box purple"><div class="t">dedupe 三层去重 D1/D2 <span class="badge">dedupe.py</span></div>
+        <div class="d">D1 非空 event_id 保留首条 · D2 空 ID 按五元组判重</div></div>
+      <div class="arrow">⇢</div>
+      <div class="box red"><div class="t">quarantine 隔离区</div><div class="d">27,388 行 · 含 reject_reason，行数守恒</div></div>
+    </div>
+  </div>
+  <div class="gap"></div>
+
+  <div class="band">
+    <div class="band-label b2">计算层</div>
+    <div class="flow">
+      <div class="box blue"><div class="t">sessionize 会话切分</div><div class="d">同用户相邻事件 &gt; 30 分钟切新会话 · 向量化</div></div>
+      <div class="arrow">→</div>
+      <div class="box blue"><div class="t">metrics 指标 <span class="badge">metrics.py</span></div>
+        <div class="d">北京时间自然日 DAU / 新用户 / 会话 · D1/D3/D7 留存 · view→order 漏斗</div></div>
+      <div class="arrow">→</div>
+      <div class="box soft"><div class="t">pipeline 编排 <span class="badge">pipeline.py</span></div><div class="d">计时 · 落盘 · meta.json（版本 / sha256）</div></div>
+    </div>
+  </div>
+  <div class="gap"></div>
+
+  <div class="band">
+    <div class="band-label b3">校验层</div>
+    <div class="flow">
+      <div class="box amber"><div class="t">sql_engine：DuckDB 一条 SQL 独立实现 <span class="badge">sql_engine.py</span></div>
+        <div class="d">读 CSV（全 VARCHAR）→ 解析 → 过滤 → 两级 row_number 去重 → (UTC+8) 归日聚合 · 耗时 0.59s</div></div>
+      <div class="arrow">→</div>
+      <div class="box amber"><div class="t">compare_dau 逐日比对</div><div class="d">14/14 天 DAU 与事件数零差异 ✓ · uba verify 先核对输入 sha256</div></div>
+    </div>
+  </div>
+  <div class="gap"></div>
+
+  <div class="band">
+    <div class="band-label b4">输出层</div>
+    <div class="flow">
+      <div class="box slate"><div class="t">指标表</div><div class="d">dau.csv / retention.csv / funnel.csv</div></div>
+      <div class="arrow">·</div>
+      <div class="box slate"><div class="t">质量报告</div><div class="d">quality_report.json + quarantine.csv</div></div>
+      <div class="arrow">·</div>
+      <div class="box slate"><div class="t">可视化看板</div><div class="d">dashboard.html（DAG 卡片 + 4 图 + 对账明细）</div></div>
+    </div>
+  </div>
+
+  <div class="note">
+    <div><b>工程支撑：</b>Git 主干 + feature/fix 分支合并 · tag v0.1.0 / v1.0.0 · GitHub Issues（15 个，含 5 个缺陷）与 Milestones M1–M4</div>
+    <div><b>质量门禁：</b>pytest 49 例（单元 24 / 异常 10 / 回归 6 / 对账 6 / 交叉校验 3）· 注入清单对账 · 黄金快照防漂移</div>
+    <div><b>AI 协作：</b>设计决策记录 ×2 · 工具/智能体/大模型选型 · 同任务对比实验（qwen2.5:7b 10/13、deepseek-chat 13/13、内置智能体 13/13）</div>
+  </div>
+</div></body></html>
