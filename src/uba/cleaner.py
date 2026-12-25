@@ -81,7 +81,9 @@ def clean_events(df_raw: pd.DataFrame) -> CleanResult:
             part[COL_REASON] = code
             quarantined.append(part)
             reasons[code] = int(mask.sum())
-            df = df[~mask].copy()
+            # 重置索引：pandas 3 的 duplicated() 返回 RangeIndex，若 df 索引不连续，
+            # 后续布尔掩码会按索引对齐错位（见 BUG-002）
+            df = df[~mask].copy().reset_index(drop=True)
 
     # R1 时间可解析（ISO-8601，带 Z 或显式偏移；无偏移的裸时间按 UTC 处理）
     df[_TS] = pd.to_datetime(df["event_time"], format="ISO8601", utc=True, errors="coerce")
@@ -99,9 +101,11 @@ def clean_events(df_raw: pd.DataFrame) -> CleanResult:
     # R5 剔除模拟器/脚本流量
     reject(df["device_id"].str.lower().str.startswith(BOT_DEVICE_PREFIX), "R5_BOT_DEVICE")
 
-    # R6 / R7 去重
-    dup_id, dup_fb = dedupe.duplicate_masks(df)
+    # R6 / R7 去重。两把掩码必须分两次算：D1 剔除后行号已变化，
+    # 若沿用剔除前算好的 D2 掩码会按索引错位（BUG-002）
+    dup_id, _ = dedupe.duplicate_masks(df)
     reject(dup_id, "R6_DUP_EVENT_ID")
+    _, dup_fb = dedupe.duplicate_masks(df)
     reject(dup_fb, "R7_DUP_FALLBACK_KEY")
 
     # 派生时间列：UTC 原值 + 北京时间 + 自然日
