@@ -62,7 +62,8 @@ def compare_dau(pd_daily: pd.DataFrame, sql_daily: pd.DataFrame) -> dict:
     }
 
 
-def run_pipeline(input_csv: str | Path, outdir: str | Path, sql_check: bool = True) -> RunResult:
+def run_pipeline(input_csv: str | Path, outdir: str | Path, sql_check: bool = True,
+                 with_dashboard: bool = True) -> RunResult:
     input_csv, outdir = Path(input_csv), Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     timings: dict[str, float] = {}
@@ -120,15 +121,22 @@ def run_pipeline(input_csv: str | Path, outdir: str | Path, sql_check: bool = Tr
         "timings_sec": {k: round(v, 4) for k, v in timings.items()},
         "parity": parity,
     }
+    if with_dashboard:
+        from .dashboard import build_dashboard  # 延迟导入：无 matplotlib 时 --no-dashboard 仍可运行
+        t = time.perf_counter()
+        html_path = build_dashboard(outdir, quality, daily, ret, fun, meta)
+        timings["dashboard"] = time.perf_counter() - t
+        timings["total"] = time.perf_counter() - t0
+        meta["timings_sec"] = {k: round(v, 4) for k, v in timings.items()}
     (outdir / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    return RunResult(
-        stats=quality, timings=timings, parity=parity, meta=meta,
-        outputs={
-            "dau": outdir / "dau.csv",
-            "retention": outdir / "retention.csv",
-            "funnel": outdir / "funnel.csv",
-            "quality": outdir / "quality_report.json",
-            "quarantine": outdir / "quarantine.csv",
-        },
-    )
+    outputs = {
+        "dau": outdir / "dau.csv",
+        "retention": outdir / "retention.csv",
+        "funnel": outdir / "funnel.csv",
+        "quality": outdir / "quality_report.json",
+        "quarantine": outdir / "quarantine.csv",
+    }
+    if with_dashboard:
+        outputs["dashboard"] = html_path
+    return RunResult(stats=quality, timings=timings, parity=parity, meta=meta, outputs=outputs)
