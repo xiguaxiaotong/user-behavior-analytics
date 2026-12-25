@@ -1,0 +1,19 @@
+uba v1.0.0  |  2026-12-25 11:25:44  |  python 3.13.13 / pandas 3.0.5 / duckdb 2.0.1
+
+[1/4] 读取原始数据  data\raw\events.csv
+      272,360 行  |  19.1 MB  |  sha256 021a1eef0fdc8590…  |  0.36s
+[2/4] 清洗与隔离    R1 时间解析 → R2 窗口 → R3 事件类型 → R4 用户归属 → R5 机器人 → R6/R7 去重
+      272,360 → 244,972 条有效 (89.94%)  |  27,388 条隔离  |  4.75s
+      R1_BAD_TIME              2,657   事件时间无法按 ISO-8601 解析（空值、非法日期或
+      R2_OUT_OF_WINDOW         1,062   事件时间落在统计窗口 2026-09-01~2026-0
+      R3_BAD_TYPE              2,125   event_type 经 strip+lower 归一后
+      R4_NULL_USER             1,594   user_id 为空，无法归属到用户，不参与 DAU 及
+      R5_BOT_DEVICE           13,308   device_id 以 emu- 开头，判定为模拟器/脚
+      R6_DUP_EVENT_ID          5,314   event_id 重复上报，仅保留文件顺序中首次出现的一
+      R7_DUP_FALLBACK_KEY      1,328   event_id 为空，按 (user_id, devi
+[3/4] 指标计算      14 天  |  会话切分 0.29s  |  指标 2.16s
+      DAU 区间 826 ~ 5,844（峰值 2026-09-12）  |  平均 3,909
+      D1 平均留存 30.7%  |  浏览→下单转化 14.2%
+[4/4] SQL 交叉校验  DuckDB 独立实现（清洗+去重+归日 一条 SQL）
+      14/14 天  DAU 与事件数 一致 ✓  |  SQL 耗时 0.61s
+看板  outputs/dashboard.html  |  总耗时 11.0s

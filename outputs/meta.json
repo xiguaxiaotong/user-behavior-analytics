@@ -1,0 +1,26 @@
+{
+  "tool": "uba",
+  "version": "1.0.0",
+  "input": "data\\raw\\events.csv",
+  "input_sha256": "021a1eef0fdc8590c6137d64803458bd42e10c2fd48cc7b1c43cf0f96aa51906",
+  "input_rows": 272360,
+  "clean_rows": 244972,
+  "python": "3.13.13",
+  "pandas": "3.0.5",
+  "duckdb": "2.0.1",
+  "timings_sec": {
+    "load": 0.3647,
+    "clean": 4.7457,
+    "sessionize": 0.2889,
+    "metrics": 2.1627,
+    "sql": 0.607,
+    "total": 10.9779,
+    "dashboard": 0.6213
+  },
+  "parity": {
+    "checked": true,
+    "matched": true,
+    "days": 14,
+    "mismatches": []
+  }
+}

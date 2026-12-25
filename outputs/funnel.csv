@@ -1,0 +1,5 @@
+step,users,conv_from_prev,conv_from_view
+view,15923,1.0,1.0
+click,13376,0.84,0.84
+cart,10187,0.7616,0.6398
+order,2257,0.2216,0.1417

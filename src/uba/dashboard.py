@@ -69,8 +69,9 @@ def chart_quality(stats: dict, path: Path) -> Path:
     colors = [SLATE if c.startswith(("R1", "R2")) else AMBER if c.startswith(("R3", "R4", "R5")) else RED for c in REASON_ORDER][::-1]
     ax.barh(labels, vals, color=colors, height=0.6)
     for i, v in enumerate(vals):
-        ax.text(v + max(vals) * 0.01, i, f"{v:,}", va="center", fontsize=8, color="#334155")
-    ax.set_xlim(0, max(vals) * 1.18)
+        ax.text(v + (max(vals) or 1) * 0.01, i, f"{v:,}", va="center", fontsize=8, color="#334155")
+    span = max(vals) or 1
+    ax.set_xlim(0, span * 1.18)
     _style(ax)
     ax.grid(axis="y", visible=False)
     ax.grid(axis="x", color=GRID, linewidth=0.8)
@@ -109,10 +110,10 @@ def chart_funnel(fun: pd.DataFrame, path: Path) -> Path:
     ax.barh(y, vals, color=colors, height=0.62)
     for yy, v, conv in zip(y, vals, fun["conv_from_view"].tolist()):
         label = f"{v:,} 人" if abs(conv - 1.0) < 1e-9 else f"{v:,} 人（占浏览 {conv * 100:.1f}%）"
-        ax.text(v + max(vals) * 0.012, yy, label, va="center", fontsize=8.5, color="#334155")
+        ax.text(v + (max(vals) or 1) * 0.012, yy, label, va="center", fontsize=8.5, color="#334155")
     ax.set_yticks(y)
     ax.set_yticklabels([names[s] for s in fun["step"]], fontsize=9)
-    ax.set_xlim(0, max(vals) * 1.30)
+    ax.set_xlim(0, (max(vals) or 1) * 1.30)
     _style(ax)
     ax.grid(axis="y", visible=False)
     ax.grid(axis="x", color=GRID, linewidth=0.8)
@@ -130,6 +131,22 @@ def build_dashboard(outdir: str | Path, stats: dict, daily: pd.DataFrame, ret: p
                     fun: pd.DataFrame, meta: dict) -> Path:
     outdir = Path(outdir)
     charts = outdir / "charts"
+    if daily.empty or fun.empty:
+        # 全部事件被隔离时：不出图，只给对账说明，避免图表在空数据上抛错
+        rows = "".join(
+            f"<tr><td><code>{c}</code></td><td>{REASON_DESC[c]}</td><td style='text-align:right'>{_fmt(stats['by_reason'][c])}</td></tr>"
+            for c in REASON_ORDER
+        )
+        html = ("<!doctype html><html lang='zh-CN'><head><meta charset='utf-8'><title>用户行为分析看板</title></head>"
+                "<body style=\"font-family:'Microsoft YaHei',sans-serif;padding:28px;color:#0f172a\">"
+                "<h2>用户行为分析看板</h2><p style='color:#b45309'>本次运行没有有效事件（全部被隔离），不生成趋势图。"
+                f"原始 {_fmt(stats['rows_in'])} 行，隔离 {_fmt(stats['rows_quarantined'])} 行。</p>"
+                "<table border='0' cellspacing='0' cellpadding='6' style='font-size:13px;border-collapse:collapse'>"
+                f"<tr style='color:#64748b'><th align='left'>原因码</th><th align='left'>规则说明</th><th align='right'>行数</th></tr>{rows}</table>"
+                "</body></html>")
+        html_path = outdir / "dashboard.html"
+        html_path.write_text(html, encoding="utf-8")
+        return html_path
     charts.mkdir(parents=True, exist_ok=True)
     p_dau = chart_dau(daily, charts / "dau_trend.png")
     p_q = chart_quality(stats, charts / "quality.png")

@@ -1,0 +1,26 @@
+{
+  "rows_in": 272360,
+  "rows_clean": 244972,
+  "rows_quarantined": 27388,
+  "by_reason": {
+    "R1_BAD_TIME": 2657,
+    "R2_OUT_OF_WINDOW": 1062,
+    "R3_BAD_TYPE": 2125,
+    "R4_NULL_USER": 1594,
+    "R5_BOT_DEVICE": 13308,
+    "R6_DUP_EVENT_ID": 5314,
+    "R7_DUP_FALLBACK_KEY": 1328
+  },
+  "valid_ratio": 0.899442,
+  "duplicate_ratio": 0.024387,
+  "rule_order": [
+    "R1_BAD_TIME",
+    "R2_OUT_OF_WINDOW",
+    "R3_BAD_TYPE",
+    "R4_NULL_USER",
+    "R5_BOT_DEVICE",
+    "R6_DUP_EVENT_ID",
+    "R7_DUP_FALLBACK_KEY"
+  ],
+  "generated_at": "2026-12-25T03:25:42+00:00"
+}
