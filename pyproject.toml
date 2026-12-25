@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "uba"
+version = "1.0.0"
+description = "基于大数据的用户行为分析系统（大数据综合实训 选题 03）"
+requires-python = ">=3.11"
+dependencies = [
+    "pandas==3.0.5",
+    "numpy>=2.0",
+    "duckdb==2.0.1",
+    "matplotlib==3.11.2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.1.1"]
+
+[project.scripts]
+uba = "uba.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "tests"]
+testpaths = ["tests"]

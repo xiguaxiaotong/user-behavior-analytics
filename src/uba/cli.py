@@ -28,10 +28,10 @@ def _print_run_report(input_csv: Path, res) -> None:
     print(f"      {s['rows_in']:,} → {s['rows_clean']:,} 条有效 ({s['valid_ratio'] * 100:.2f}%)  |  {s['rows_quarantined']:,} 条隔离  |  {t['clean']:.2f}s")
     for code in REASON_ORDER:
         print(f"      {code:<22}{s['by_reason'][code]:>8,}   {REASON_DESC[code][:28]}")
-    print(f"[3/4] 指标计算      14 天  |  会话切分 {t['sessionize']:.2f}s  |  指标 {t['metrics']:.2f}s")
     dau = pd.read_csv(res.outputs["dau"])
     ret = pd.read_csv(res.outputs["retention"])
     fun = pd.read_csv(res.outputs["funnel"])
+    print(f"[3/4] 指标计算      {len(dau)} 天  |  会话切分 {t['sessionize']:.2f}s  |  指标 {t['metrics']:.2f}s")
     peak = dau.loc[dau["dau"].idxmax()]
     print(f"      DAU 区间 {dau['dau'].min():,} ~ {dau['dau'].max():,}（峰值 {peak['event_date']}）  |  平均 {dau['dau'].mean():,.0f}")
     print(f"      D1 平均留存 {ret['d1_rate'].dropna().mean() * 100:.1f}%  |  浏览→下单转化 {fun.loc[fun['step'] == 'order', 'conv_from_view'].iloc[0] * 100:.1f}%")
