@@ -48,7 +48,8 @@ APP_VERSION_P = [0.45, 0.30, 0.20, 0.05]
 #: 星期因子（2026-09-01 为周二）：周末活跃度更高
 WEEKDAY_FACTOR = {0: 0.96, 1: 0.98, 2: 1.00, 3: 1.02, 4: 1.10, 5: 1.16, 6: 1.08}
 BAD_TYPE_POOL = ["scroll", "expose", "ping", "submit", "share"]
-BAD_TIME_POOL = ["", "N/A", "2026-13-45T25:61:00Z", "2026-09-01 08:00:00", "yesterday"]
+#: 均无法按 ISO-8601 解析（注意不能放 "2026-09-01 08:00:00" 这类可解析的裸时间）
+BAD_TIME_POOL = ["", "N/A", "not-a-timestamp", "2026-13-45T25:61:00Z", "yesterday"]
 OOW_TIME_POOL = ["2026-09-18T03:21:00Z", "2026-09-14T16:00:01Z", "2026-08-28T23:59:59Z"]
 
 
@@ -160,8 +161,11 @@ def generate_events(cfg: GenConfig) -> tuple[pd.DataFrame, dict]:
     df["event_time"] = df[COL_TIME_UTC].dt.strftime("%Y-%m-%dT%H:%M:%SZ")
     df = df[list(RAW_COLUMNS)].astype(str)
 
-    # ---- 受控脏数据注入：互不重叠的行 ---------------------------------------
-    perm = rng.permutation(n_all)
+    # ---- 受控脏数据注入：只在非机器人行上互不重叠地选行 --------------------
+    # 机器人行会在 R5 被整行剔除，若在机器人行上注入重复/缺字段，这些行到不了
+    # R6/R7，注入清单就无法与清洗计数逐项对账（BUG-005）。
+    non_bot = ~df["device_id"].str.lower().str.startswith(BOT_DEVICE_PREFIX).to_numpy()
+    perm = rng.permutation(np.nonzero(non_bot)[0])
     sizes = {
         "R1_BAD_TIME": int(n_all * cfg.bad_time_rate),
         "R2_OUT_OF_WINDOW": int(n_all * cfg.out_of_window_rate),
