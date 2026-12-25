@@ -1,0 +1,35 @@
+FF.                                                                      [100%]
+================================== FAILURES ===================================
+_____________________________ test_dau两套实现逐日完全一致 ______________________________
+
+mini_csv = WindowsPath('C:/Users/31905/AppData/Local/Temp/pytest-of-31905/pytest-2/mini0/events.csv')
+tmp_path = WindowsPath('C:/Users/31905/AppData/Local/Temp/pytest-of-31905/pytest-2/test_dau两套实现逐日完全一致0')
+
+    def test_dau两套实现逐日完全一致(mini_csv, tmp_path):
+        res = run_pipeline(mini_csv, tmp_path)
+        assert res.parity["checked"] is True
+>       assert res.parity["days"] == 14
+E       assert 15 == 14
+
+tests\test_sql_parity.py:24: AssertionError
+_____________________________ test_SQL独立跑出同一份DAU ______________________________
+
+mini_csv = WindowsPath('C:/Users/31905/AppData/Local/Temp/pytest-of-31905/pytest-2/mini0/events.csv')
+tmp_path = WindowsPath('C:/Users/31905/AppData/Local/Temp/pytest-of-31905/pytest-2/test_SQL独立跑出同一份DAU0')
+
+    def test_SQL独立跑出同一份DAU(mini_csv, tmp_path):
+        res = run_pipeline(mini_csv, tmp_path)
+        pd_daily = pd.read_csv(tmp_path / "dau.csv")
+        sql_daily = dau_by_day(mini_csv)
+>       assert sql_daily["dau"].sum() == pd_daily["dau"].sum()
+E       assert np.int64(2716) == np.int64(2720)
+E        +  where np.int64(2716) = sum()
+E        +    where sum = 0       4\n1      60\n2      79\n3     125\n4     155\n5     175\n6     190\n7     182\n8     198\n9     241\n10    266\n11    286\n12    270\n13    272\n14    213\nName: dau, dtype: int64.sum
+E        +  and   np.int64(2720) = sum()
+E        +    where sum = 0      58\n1      77\n2     112\n3     155\n4     184\n5     186\n6     181\n7     199\n8     237\n9     274\n10    277\n11    267\n12    287\n13    226\nName: dau, dtype: int64.sum
+
+tests\test_sql_parity.py:33: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_sql_parity.py::test_dau两套实现逐日完全一致 - assert 15 == 14
+FAILED tests/test_sql_parity.py::test_SQL独立跑出同一份DAU - assert np.int64(...
+2 failed, 1 passed in 2.61s
