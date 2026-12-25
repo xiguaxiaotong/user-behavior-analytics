@@ -1,0 +1,28 @@
+{
+  "seed": 20261012,
+  "config": {
+    "seed": 20261012,
+    "n_users": 24000,
+    "days": 14,
+    "bots": 60,
+    "dup_event_id_rate": 0.02,
+    "fallback_dup_rate": 0.005,
+    "null_user_rate": 0.006,
+    "bad_type_rate": 0.008,
+    "bad_time_rate": 0.01,
+    "out_of_window_rate": 0.004
+  },
+  "base_events": 252410,
+  "bot_events": 13308,
+  "injections": {
+    "R1_BAD_TIME": 2657,
+    "R2_OUT_OF_WINDOW": 1062,
+    "R3_BAD_TYPE": 2125,
+    "R4_NULL_USER": 1594,
+    "R6_DUP_EVENT_ID": 5314,
+    "R7_DUP_FALLBACK_KEY": 1328
+  },
+  "total_rows": 272360,
+  "sha256": "b38b470f65452bffc86fb8272dc0550e0664aa4d5b0e71dc5aa041b81fd723b3",
+  "file_bytes": 20039289
+}

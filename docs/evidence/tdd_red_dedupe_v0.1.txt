@@ -1,0 +1,84 @@
+........F....F.FF                                                        [100%]
+================================== FAILURES ===================================
+______________________ test_行数守恒_clean_加_quarantine_等于输入 ______________________
+
+    def test_行数守恒_clean_加_quarantine_等于输入():
+        df = make_df([
+            row(event_id="e1"),
+            row(event_id="e1"),
+            row(event_id="e2", event_time="bad"),
+            row(event_id="e3", user_id=""),
+            row(event_id="", user_id="u5", page="detail"),
+            row(event_id="", user_id="u5", page="detail"),
+        ])
+        res = clean_events(df)
+        assert res.stats["rows_clean"] + res.stats["rows_quarantined"] == 6
+        assert res.stats["rows_clean"] == 2
+>       assert res.stats["by_reason"] == {
+            "R1_BAD_TIME": 1, "R2_OUT_OF_WINDOW": 0, "R3_BAD_TYPE": 0, "R4_NULL_USER": 1,
+            "R5_BOT_DEVICE": 0, "R6_DUP_EVENT_ID": 1, "R7_DUP_FALLBACK_KEY": 1,
+        }
+E       AssertionError: assert {'R1_BAD_TIME...USER': 1, ...} == {'R1_BAD_TIME...USER': 1, ...}
+E         
+E         Omitting 5 identical items, use -vv to show
+E         Differing items:
+E         {'R7_DUP_FALLBACK_KEY': 0} != {'R7_DUP_FALLBACK_KEY': 1}
+E         {'R6_DUP_EVENT_ID': 2} != {'R6_DUP_EVENT_ID': 1}
+E         Use -v to get more diff
+
+tests\test_cleaner.py:100: AssertionError
+__________________________ test_d2_空_event_id_按五元组判重 __________________________
+
+    def test_d2_空_event_id_按五元组判重():
+        df = make_df([
+            row(event_id="", user_id="u1", page="detail"),
+            row(event_id="", user_id="u1", page="detail"),
+        ])
+        _, d2 = duplicate_masks(df)
+>       assert d2.tolist() == [False, True]
+E       assert [False, False] == [False, True]
+E         
+E         At index 1 diff: False != True
+E         Use -v to get more diff
+
+tests\test_dedupe.py:38: AssertionError
+________________________ test_空_event_id_互不合并_不同用户各自保留 ________________________
+
+    def test_空_event_id_互不合并_不同用户各自保留():
+        # 这是 v0.1 初版的真实缺陷：subset=['event_id'] 会把所有空 ID 行当重复折叠成 1 行
+        df = make_df([
+            row(event_id="", user_id="u1"),
+            row(event_id="", user_id="u2"),
+            row(event_id="", user_id="u3"),
+            row(event_id="e100", user_id="u4"),
+        ])
+>       assert len(_kept(df)) == 4
+E       assert 2 == 4
+E        +  where 2 = len(  event_id user_id     device_id  ...  page            event_time app_version\n0               u1  a-0000000001  ...  h...:00:00Z       3.2.1\n1     e100      u4  a-0000000001  ...  home  2026-09-02T02:00:00Z       3.2.1\n\n[2 rows x 7 columns])
+E        +    where   event_id user_id     device_id  ...  page            event_time app_version\n0               u1  a-0000000001  ...  h...:00:00Z       3.2.1\n1     e100      u4  a-0000000001  ...  home  2026-09-02T02:00:00Z       3.2.1\n\n[2 rows x 7 columns] = _kept(  event_id user_id     device_id  ...  page            event_time app_version\n0               u1  a-0000000001  ...  h...:00:00Z       3.2.1\n3     e100      u4  a-0000000001  ...  home  2026-09-02T02:00:00Z       3.2.1\n\n[4 rows x 7 columns])
+
+tests\test_dedupe.py:61: AssertionError
+______________________________ test_d1_与_d2_互不干扰 ______________________________
+
+    def test_d1_与_d2_互不干扰():
+        df = make_df([
+            row(event_id="e1", user_id="u1"),
+            row(event_id="e1", user_id="u1"),          # D1 剔除
+            row(event_id="", user_id="u2", page="home"),
+            row(event_id="", user_id="u2", page="home"),  # D2 剔除
+            row(event_id="", user_id="u2", page="cart"),  # 保留
+        ])
+        d1, d2 = duplicate_masks(df)
+>       assert d1.tolist() == [False, True, False, False, False]
+E       assert [False, True,...e, True, True] == [False, True,... False, False]
+E         
+E         At index 3 diff: True != False
+E         Use -v to get more diff
+
+tests\test_dedupe.py:73: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_cleaner.py::test_行数守恒_clean_加_quarantine_等于输入 - As...
+FAILED tests/test_dedupe.py::test_d2_空_event_id_按五元组判重 - assert [False...
+FAILED tests/test_dedupe.py::test_空_event_id_互不合并_不同用户各自保留 - ass...
+FAILED tests/test_dedupe.py::test_d1_与_d2_互不干扰 - assert [False, True,......
+4 failed, 13 passed in 0.52s
